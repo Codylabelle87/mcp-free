@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "McpServerProfile": {
+      "title": "MCP Server Profile",
+      "description": "User-owned remote MCP server configuration synced across devices. Secrets (OAuth tokens, refresh tokens, client secrets, static bearer tokens) are never stored in Firestore and remain strictly in Android Keystore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name for the MCP server (1-120 chars)."
+        },
+        "url": {
+          "type": "string",
+          "description": "Remote http(s) MCP endpoint URL (1-512 chars)."
+        },
+        "authMode": {
+          "type": "string",
+          "enum": ["OAUTH_PKCE", "BEARER_TOKEN", "NONE"],
+          "description": "Authentication strategy for the server."
+        },
+        "lastStatus": {
+          "type": "string",
+          "enum": ["DISCONNECTED", "CONNECTING", "CONNECTED", "AUTH_REQUIRED", "ERROR"],
+          "description": "Last observed connection state."
+        },
+        "protocolVersion": {
+          "type": "string",
+          "description": "Optional negotiated MCP protocol version (<= 64 chars)."
+        },
+        "serverInfoName": {
+          "type": "string",
+          "description": "Optional reported MCP server implementation name (<= 120 chars)."
+        },
+        "serverInfoVersion": {
+          "type": "string",
+          "description": "Optional reported MCP server version (<= 64 chars)."
+        },
+        "toolCount": {
+          "type": "integer",
+          "description": "Count of discovered tools (0-10000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "name", "url", "authMode", "lastStatus", "toolCount", "createdAt", "updatedAt"]
+    },
+    "AgentMessage": {
+      "title": "Agent Message",
+      "description": "User or Gemini assistant turn persisted for the signed-in user's Agent workspace.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "ASSISTANT"],
+          "description": "Author role for the conversation turn."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body (1-16000 chars)."
+        },
+        "model": {
+          "type": "string",
+          "description": "Optional Gemini model identifier used for assistant replies (<= 100 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "role", "text", "createdAt", "updatedAt"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/users/{userId}/servers/{serverId}": {
+      "schema": "McpServerProfile",
+      "description": "Non-secret MCP server configurations owned by userId."
+    },
+    "/users/{userId}/agentMessages/{messageId}": {
+      "schema": "AgentMessage",
+      "description": "Synced Gemini agent conversation messages owned by userId."
+    }
+  }
+}

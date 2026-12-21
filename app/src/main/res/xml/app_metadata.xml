@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:instructions="MCP Bridge exposes safe Android device controls (discovering controllable app Intent contracts, launching apps with optional deep links, opening system Settings, setting timers and alarms, adjusting volume, creating notes) and read-only status of configured remote MCP servers. Never exposes OAuth tokens, refresh tokens, or API keys."
+    appfn:displayDescription="@string/appfunctions_display_description" />

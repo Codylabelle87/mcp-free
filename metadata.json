@@ -1,0 +1,6 @@
+{
+  "name": "MCP Bridge",
+  "description": "Connect to remote Model Context Protocol servers like Webflow Beta MCP via OAuth 2.0 PKCE or bearer tokens, browse tools, execute JSON-RPC calls, and inspect protocol logs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

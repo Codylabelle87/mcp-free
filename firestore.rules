@@ -1,0 +1,125 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidServerUrl(url) {
+      return url is string &&
+        url.size() >= 8 &&
+        url.size() <= 512 &&
+        (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidServerProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'name', 'url', 'authMode', 'lastStatus', 'toolCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'userId',
+          'name',
+          'url',
+          'authMode',
+          'lastStatus',
+          'protocolVersion',
+          'serverInfoName',
+          'serverInfoVersion',
+          'toolCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidServerUrl(data.url) &&
+        data.authMode in ['OAUTH_PKCE', 'BEARER_TOKEN', 'NONE'] &&
+        data.lastStatus in ['DISCONNECTED', 'CONNECTING', 'CONNECTED', 'AUTH_REQUIRED', 'ERROR'] &&
+        isOptionalString(data, 'protocolVersion', 64) &&
+        isOptionalString(data, 'serverInfoName', 120) &&
+        isOptionalString(data, 'serverInfoVersion', 64) &&
+        data.toolCount is int && data.toolCount >= 0 && data.toolCount <= 10000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAgentMessage(data, userId) {
+      return data.keys().hasAll(['userId', 'role', 'text', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'role', 'text', 'model', 'createdAt', 'updatedAt']) &&
+        data.userId is string && data.userId == userId &&
+        data.role in ['USER', 'ASSISTANT'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 16000 &&
+        isOptionalString(data, 'model', 100) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/servers/{serverId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(serverId);
+      allow create: if isOwner(userId) &&
+        isValidId(serverId) &&
+        isValidServerProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(serverId) &&
+        isValidServerProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'url',
+          'authMode',
+          'lastStatus',
+          'protocolVersion',
+          'serverInfoName',
+          'serverInfoVersion',
+          'toolCount',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(serverId);
+    }
+
+    match /users/{userId}/agentMessages/{messageId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow create: if isOwner(userId) &&
+        isValidId(messageId) &&
+        isValidAgentMessage(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(messageId) &&
+        isValidAgentMessage(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'text',
+          'model',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+  }
+}
